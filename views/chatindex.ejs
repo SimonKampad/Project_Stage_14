@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Krishi Community Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* --- IMPORTANT STYLES FOR SHOW/HIDE --- */
+        .step-card, .main-view {
+            display: none; /* Hide all screens by default */
+        }
+        .step-card.active, .main-view.active {
+            display: flex; /* Show ONLY the active screen */
+        }
+        /* --- END IMPORTANT STYLES --- */
+
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* --- Animations --- */
+        @keyframes fadeInScaleUp {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-scale-up {
+            animation: fadeInScaleUp 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        .animate-slide-in-up {
+            animation: slideInUp 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .notification-dot {
+            height: 8px;
+            width: 8px;
+            background-color: #4ade80;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        /* Custom style for emoji picker */
+        emoji-picker {
+            --background: #ffffff;
+            --border-color: #e5e7eb;
+            --indicator-color: #10b981;
+            --search-border-color: #d1d5db;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 antialiased">
+
+    <div id="state-selection-screen" class="step-card active items-center justify-center h-screen p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center border border-gray-200 animate-fade-in-scale-up">
+            <h1 class="text-3xl font-bold mb-2 text-green-600">Welcome, Farmer!</h1>
+            <p class="text-gray-500 mb-6">Select your State</p>
+            <div id="state-list" class="max-h-60 overflow-y-auto border border-gray-200 rounded-lg custom-scrollbar"></div>
+        </div>
+    </div>
+
+    <div id="city-selection-screen" class="step-card items-center justify-center h-screen p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center border border-gray-200 animate-fade-in-scale-up">
+            <h1 class="text-2xl font-bold mb-2 text-green-600">Select City</h1>
+            <p class="text-gray-500 mb-6">Now, choose your city</p>
+            <div id="city-list" class="max-h-60 overflow-y-auto border border-gray-200 rounded-lg custom-scrollbar"></div>
+            <button type="button" id="back-to-states" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-lg mt-4 transition duration-300">Back to States</button>
+        </div>
+    </div>
+        
+    <div id="crop-selection-screen" class="step-card items-center justify-center h-screen p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center border border-gray-200 animate-fade-in-scale-up">
+            <h1 class="text-2xl font-bold mb-2 text-green-600">Select Crop</h1>
+            <p class="text-gray-500 mb-6">What is your primary crop?</p>
+            <div id="crop-list" class="max-h-60 overflow-y-auto border border-gray-200 rounded-lg custom-scrollbar"></div>
+            <button type="button" id="back-to-cities" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-lg mt-4 transition duration-300">Back to Cities</button>
+        </div>
+    </div>
+
+    <div id="login-screen" class="step-card items-center justify-center h-screen p-4 overflow-y-auto">
+        <div class="w-full max-w-4xl flex flex-col lg:flex-row gap-8 animate-fade-in-scale-up">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full lg:w-1/3 text-center border border-gray-200 flex flex-col">
+                <h1 class="text-2xl font-bold mb-2 text-green-600">Joining Community</h1>
+                <p id="joining-community-name" class="block text-lg break-words text-gray-700 font-semibold"></p>
+                <p class="text-gray-500 mb-6 mt-1">Enter your name to join</p>
+                <form id="login-form" class="flex flex-col flex-grow">
+                    <input type="text" id="username-input" class="w-full bg-gray-100 border-2 border-gray-300 rounded-lg px-4 py-3 text-gray-800 focus:outline-none focus:border-green-500 transition duration-300" placeholder="Your Name" required>
+                    <div class="flex-grow"></div>
+                    <div>
+                        <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg mt-4 transition duration-300 transform hover:scale-105 active:scale-100">Enter Hub</button>
+                        <button type="button" id="back-to-crops" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded-lg mt-2 transition duration-300">Back to Crops</button>
+                    </div>
+                </form>
+            </div>
+            <div class="bg-white p-8 rounded-2xl shadow-2xl w-full lg:w-2/3 border border-gray-200">
+                <h3 class="text-2xl font-bold text-green-600 mb-4">Or Join a Trending Community</h3>
+                <p class="text-gray-500 mb-6">These are the most active groups right now. Click 'Join' to switch your selection.</p>
+                <div id="trending-communities-list" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="chat-app" class="step-card h-screen w-full flex">
+        <aside class="w-1/3 md:w-1/4 bg-white flex flex-col p-4 border-r border-gray-200">
+            <div class="flex items-center mb-6">
+                <a href="/profile" title="Go to Dashboard" class="p-2 rounded-full text-gray-500 hover:bg-gray-200 hover:text-gray-800 transition-colors mr-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+    </a>
+                <!-- <svg class="w-8 h-8 text-green-500 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193l-3.72 3.72a1.125 1.125 0 01-1.59 0l-3.72-3.72a2.122 2.122 0 01-1.98-2.193v-4.286c0-.97.616-1.813 1.5-2.097a6.75 6.75 0 011.086-5.406c.388-.532.883-.984 1.423-1.328a3 3 0 013.884 0c.54.344 1.035.796 1.423 1.328a6.75 6.75 0 011.086 5.406z" /></svg> -->
+                <h1 class="text-xl font-bold text-gray-800">Krishi Samuday</h1>
+            </div>
+
+            <h2 class="text-gray-500 text-sm font-semibold uppercase tracking-wider mb-2 px-2">Communities</h2>
+            <div class="mb-4">
+                <input type="search" id="search-community" class="w-full bg-gray-100 border-2 border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-800 focus:outline-none focus:border-green-500" placeholder="Search...">
+                <div class="mt-2">
+                    <select id="sort-community" class="w-full bg-gray-100 border-2 border-gray-300 rounded-lg px-2 py-1 text-sm text-gray-800 focus:outline-none focus:border-green-500">
+                        <option value="az">Sort A-Z</option>
+                        <option value="za">Sort Z-A</option>
+                    </select>
+                </div>
+            </div>
+            <ul id="community-list" class="flex-grow overflow-y-auto custom-scrollbar -mr-2 pr-2"></ul>
+            <div class="mt-auto pt-4 border-t border-gray-200">
+    <div class="flex items-center justify-between">
+        <div class="flex items-center">
+            <div id="user-avatar" class="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center font-bold text-white mr-3"></div>
+            <span id="username-display" class="font-semibold text-gray-800"></span>
+        </div>
+        <a href="/" title="Go to Dashboard" class="p-2 rounded-md text-gray-500 hover:bg-gray-200 hover:text-gray-800 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </a>
+    </div>
+</div>
+        </aside>
+
+        <main class="flex-1 flex flex-col bg-gray-100">
+            <div id="chat-view" class="main-view active flex-col h-full">
+                <header class="bg-white p-4 border-b border-gray-200 flex justify-between items-center shadow-sm">
+                    <div>
+                        <h2 id="community-name" class="text-lg font-bold text-gray-900"></h2>
+                        <p id="user-count" class="text-sm text-gray-500"></p>
+                    </div>
+                </header>
+                <div id="messages-container" class="flex-1 p-6 overflow-y-auto custom-scrollbar"></div>
+                <footer class="bg-gray-100 p-4 border-t border-gray-200 relative">
+                    <emoji-picker id="emoji-picker" class="absolute bottom-20 left-4 z-10 hidden"></emoji-picker>
+                    <form id="message-form" class="flex items-center gap-2">
+                        <button type="button" id="emoji-button" class="p-2 text-gray-500 hover:text-green-500 transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </button>
+                        <div class="flex-1 bg-white rounded-full flex items-center border border-gray-300 px-1">
+                            <input type="text" id="message-input" class="w-full bg-transparent border-0 px-4 py-2 text-gray-800 focus:outline-none focus:ring-0" placeholder="Type a message..." autocomplete="off">
+                            <button type="button" class="p-2 text-gray-500 hover:text-green-500 transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                </svg>
+                            </button>
+                        </div>
+                        <button type="submit" class="bg-green-500 hover:bg-green-600 text-white rounded-full p-3 transition transform hover:scale-110 active:scale-100">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path></svg>
+                        </button>
+                    </form>
+                </footer>
+            </div>
+        </main>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // --- App State ---
+            let currentUser = null;
+            let currentCommunity = null;
+            const userSelection = { state: null, city: null, crop: null };
+            
+            // --- Fetch initial data from the server API ---
+            let farmData, appData;
+            try {
+                const response = await fetch('/api/data');
+                if (!response.ok) throw new Error('Network response was not ok');
+                const data = await response.json();
+                farmData = data.farmData;
+                appData = data.appData;
+            } catch (error) {
+                console.error("Fatal: Failed to load initial data from /api/data:", error);
+                document.body.innerHTML = '<div class="text-center p-8 text-red-500 font-bold">Error: Could not load application data from the server. Please check the console for details.</div>';
+                return;
+            }
+
+            // --- DOM Elements ---
+            const screens = {
+                state: document.getElementById('state-selection-screen'),
+                city: document.getElementById('city-selection-screen'),
+                crop: document.getElementById('crop-selection-screen'),
+                login: document.getElementById('login-screen'),
+                chatApp: document.getElementById('chat-app'),
+            };
+            const mainViews = {
+                chat: document.getElementById('chat-view'),
+            };
+            const lists = {
+                state: document.getElementById('state-list'),
+                city: document.getElementById('city-list'),
+                crop: document.getElementById('crop-list'),
+                community: document.getElementById('community-list')
+            };
+            const buttons = {
+                backToStates: document.getElementById('back-to-states'),
+                backToCities: document.getElementById('back-to-cities'),
+                backToCrops: document.getElementById('back-to-crops'),
+            };
+            const loginForm = document.getElementById('login-form');
+            const usernameInput = document.getElementById('username-input');
+            const joiningCommunityName = document.getElementById('joining-community-name');
+            const usernameDisplay = document.getElementById('username-display');
+            const userAvatar = document.getElementById('user-avatar');
+            const communityName = document.getElementById('community-name');
+            const userCount = document.getElementById('user-count');
+            const messagesContainer = document.getElementById('messages-container');
+            const messageForm = document.getElementById('message-form');
+            const messageInput = document.getElementById('message-input');
+            const searchInput = document.getElementById('search-community');
+            const sortSelect = document.getElementById('sort-community');
+            const trendingCommunitiesList = document.getElementById('trending-communities-list');
+            const emojiButton = document.getElementById('emoji-button');
+            const emojiPicker = document.getElementById('emoji-picker');
+
+            const navigateToOnboarding = (screenName) => {
+                Object.values(screens).forEach(s => s.classList.remove('active', 'flex'));
+                screens[screenName].classList.add('active', 'flex');
+                if (screenName === 'login') {
+                    renderDashboard();
+                }
+            };
+
+            const showMainView = (viewName) => {
+                Object.values(mainViews).forEach(v => v.classList.remove('active', 'flex-col'));
+                mainViews[viewName].classList.add('active', 'flex-col');
+            };
+
+            const createButton = (text, onClick) => {
+                const button = document.createElement('button');
+                button.className = 'w-full text-left p-3 hover:bg-gray-100 transition duration-200 rounded-lg text-gray-700';
+                button.textContent = text;
+                button.addEventListener('click', onClick);
+                return button;
+            };
+
+            const renderStates = () => {
+                lists.state.innerHTML = '';
+                Object.keys(farmData.states).forEach(state => {
+                    lists.state.appendChild(createButton(state, () => {
+                        userSelection.state = state;
+                        renderCities(state);
+                        navigateToOnboarding('city');
+                    }));
+                });
+            };
+
+            const renderCities = (state) => {
+                lists.city.innerHTML = '';
+                farmData.states[state].cities.forEach(city => {
+                    lists.city.appendChild(createButton(city, () => {
+                        userSelection.city = city;
+                        renderCrops();
+                        navigateToOnboarding('crop');
+                    }));
+                });
+            };
+            
+            const updateJoiningCommunityName = () => {
+                const communityId = `#${userSelection.state}-${userSelection.city}-${userSelection.crop}`;
+                joiningCommunityName.textContent = communityId;
+            }
+
+            const renderCrops = () => {
+                lists.crop.innerHTML = '';
+                farmData.crops.forEach(crop => {
+                    lists.crop.appendChild(createButton(crop, () => {
+                        userSelection.crop = crop;
+                        updateJoiningCommunityName();
+                        navigateToOnboarding('login');
+                        usernameInput.focus();
+                    }));
+                });
+            };
+            
+            const renderCommunityList = () => {
+                lists.community.innerHTML = '';
+                const searchTerm = searchInput.value.toLowerCase();
+                let communities = Object.keys(appData.communities).filter(name => name.toLowerCase().includes(searchTerm));
+                communities.sort((a, b) => sortSelect.value === 'az' ? a.localeCompare(b) : b.localeCompare(a));
+                if (communities.length === 0) lists.community.innerHTML = `<li class="p-2 text-gray-500 text-sm">No communities found.</li>`;
+                communities.forEach(name => {
+                    const li = document.createElement('li');
+                    const isActive = name === currentCommunity;
+                    li.innerHTML = `<a href="#" class="flex items-center justify-between p-3 rounded-lg transition ${isActive ? 'bg-green-500 text-white shadow' : 'hover:bg-gray-100 text-gray-700'}"><span class="text-sm font-semibold break-all">${name}</span><span id="dot-${name.replace(/#/g, '')}" class="hidden notification-dot"></span></a>`;
+                    li.querySelector('a').addEventListener('click', (e) => {
+                        e.preventDefault();
+                        switchCommunity(name);
+                    });
+                    lists.community.appendChild(li);
+                });
+            };
+            
+            const renderMessages = () => {
+                messagesContainer.innerHTML = '';
+                const community = appData.communities[currentCommunity];
+                if (!community || community.messages.length === 0) {
+                    messagesContainer.innerHTML = `<div class="text-center text-gray-400 mt-4">No messages yet. Start the conversation!</div>`;
+                    return;
+                }
+                community.messages.forEach(msg => {
+                    const isCurrentUser = msg.sender === currentUser;
+                    const messageEl = document.createElement('div');
+                    messageEl.className = `flex mb-4 items-end ${isCurrentUser ? 'justify-end' : 'justify-start'} animate-slide-in-up`;
+                    messageEl.innerHTML = `
+                        <div class="max-w-xs md:max-w-md">
+                            <div class="text-xs text-gray-400 mb-1 ${isCurrentUser ? 'text-right' : 'text-left'}">${msg.sender}</div>
+                            <div class="px-4 py-3 rounded-2xl ${isCurrentUser ? 'bg-green-500 text-white rounded-br-none' : 'bg-white text-gray-800 rounded-bl-none border border-gray-200'}">
+                                <p class="break-words">${msg.text}</p>
+                            </div>
+                            <div class="text-xs text-gray-400 mt-1 ${isCurrentUser ? 'text-right' : 'text-left'}">${msg.timestamp}</div>
+                        </div>`;
+                    messagesContainer.appendChild(messageEl);
+                });
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                const dot = document.getElementById(`dot-${currentCommunity.replace(/#/g, '')}`);
+                if (dot) dot.classList.add('hidden');
+            };
+
+            const renderDashboard = () => {
+                const trending = Object.entries(appData.communities).map(([name, data]) => ({ name, score: (data.users.length * 3) + data.messages.length })).sort((a, b) => b.score - a.score).slice(0, 3);
+                trendingCommunitiesList.innerHTML = '';
+                if (trending.length === 0) {
+                    trendingCommunitiesList.innerHTML = `<p class="text-gray-400">No other active communities yet.</p>`;
+                } else {
+                    trending.forEach(comm => {
+                        const div = document.createElement('div');
+                        div.className = 'flex justify-between items-center bg-gray-100 hover:bg-gray-200 p-3 rounded-lg transition duration-300';
+                        div.innerHTML = `<span class="font-semibold text-sm break-all text-gray-700">${comm.name}</span><button data-community-name="${comm.name}" class="join-trending-btn bg-green-500 hover:bg-green-600 text-white text-sm font-bold py-1 px-3 rounded-md transition transform hover:scale-105 active:scale-100">Join</button>`;
+                        trendingCommunitiesList.appendChild(div);
+                    });
+                }
+            };
+
+            const updateHeader = () => {
+                communityName.textContent = currentCommunity;
+                const userList = appData.communities[currentCommunity].users;
+                userCount.textContent = `${userList.length} members online`;
+            };
+
+            const switchCommunity = (name) => {
+                if (currentCommunity === name) { return; }
+                if (appData.communities[currentCommunity]) {
+                    const oldUsers = appData.communities[currentCommunity].users;
+                    appData.communities[currentCommunity].users = oldUsers.filter(u => u !== currentUser);
+                }
+                currentCommunity = name;
+                if (!appData.communities[currentCommunity]) {
+                    appData.communities[currentCommunity] = { users: [], messages: [] };
+                }
+                if (!appData.communities[currentCommunity].users.includes(currentUser)) {
+                    appData.communities[currentCommunity].users.push(currentUser);
+                }
+                renderAll();
+            };
+            
+            const renderAll = () => { renderCommunityList(); updateHeader(); renderMessages(); };
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                const username = usernameInput.value.trim();
+                const communityId = `#${userSelection.state}-${userSelection.city}-${userSelection.crop}`;
+                if (username) {
+                    currentUser = username;
+                    currentCommunity = communityId;
+                    
+                    if (!appData.communities[currentCommunity]) {
+                        appData.communities[currentCommunity] = { users: [], messages: [] };
+                    }
+                    if (!appData.communities[currentCommunity].users.includes(currentUser)) {
+                        appData.communities[currentCommunity].users.push(currentUser);
+                    }
+                    
+                    usernameDisplay.textContent = currentUser;
+                    userAvatar.textContent = currentUser.charAt(0).toUpperCase();
+
+                    navigateToOnboarding('chatApp');
+                    renderAll();
+                    showMainView('chat');
+                    startSimulation();
+                }
+            };
+            
+            const handleSendMessage = (e) => {
+                e.preventDefault();
+                const text = messageInput.value.trim();
+                if (text) {
+                    const newMessage = { sender: currentUser, text, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+                    appData.communities[currentCommunity].messages.push(newMessage);
+                    renderMessages();
+                    messageInput.value = '';
+                }
+            };
+            
+            const startSimulation = () => {
+                setInterval(() => {
+                    const communities = Object.keys(appData.communities);
+                    if (communities.length === 0) return;
+                    const randomCommunity = communities[Math.floor(Math.random() * communities.length)];
+                    const simulatedFarmers = ['Suresh', 'Meena', 'Gopal'];
+                    const farmer = simulatedFarmers[Math.floor(Math.random() * simulatedFarmers.length)];
+                    const farmMessages = ['Fertilizer prices seem high this season.', 'Has anyone tried the new seed variety?', 'Expecting rain tomorrow, be careful.', 'My crop is showing signs of pest attack.'];
+                    const msg = farmMessages[Math.floor(Math.random() * farmMessages.length)];
+
+                    if (!appData.communities[randomCommunity].users.includes(farmer)) appData.communities[randomCommunity].users.push(farmer);
+                    appData.communities[randomCommunity].messages.push({ sender: farmer, text: msg, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+                    
+                    renderAll();
+                    if (randomCommunity !== currentCommunity) {
+                        const dot = document.getElementById(`dot-${randomCommunity.replace(/#/g, '')}`);
+                        if (dot) dot.classList.remove('hidden');
+                    }
+                }, 8000);
+            };
+
+            // --- Event Listeners ---
+            loginForm.addEventListener('submit', handleLogin);
+            messageForm.addEventListener('submit', handleSendMessage);
+            searchInput.addEventListener('input', renderCommunityList);
+            sortSelect.addEventListener('change', renderCommunityList);
+            buttons.backToStates.addEventListener('click', () => navigateToOnboarding('state'));
+            buttons.backToCities.addEventListener('click', () => navigateToOnboarding('city'));
+            buttons.backToCrops.addEventListener('click', () => navigateToOnboarding('crop'));
+            trendingCommunitiesList.addEventListener('click', (e) => {
+                if (e.target.classList.contains('join-trending-btn')) {
+                    const communityToJoin = e.target.dataset.communityName;
+                    const [_, state, city, crop] = communityToJoin.split('-');
+                    userSelection.state = state;
+                    userSelection.city = city;
+                    userSelection.crop = crop;
+                    updateJoiningCommunityName();
+                }
+            });
+
+            // Emoji Picker Logic
+            emojiButton.addEventListener('click', (e) => {
+                e.stopPropagation();
+                emojiPicker.classList.toggle('hidden');
+            });
+
+            emojiPicker.addEventListener('emoji-click', event => {
+                messageInput.value += event.detail.unicode;
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!emojiPicker.contains(e.target) && e.target !== emojiButton && !emojiButton.contains(e.target)) {
+                    emojiPicker.classList.add('hidden');
+                }
+            });
+
+            // --- Initial Render ---
+            renderStates();
+        });
+    </script>
+</body>
+</html>
